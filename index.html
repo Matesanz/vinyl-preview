@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vinilo 12" — Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f5f5f3;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 36px 28px;
+    font-size: 13px;
+  }
+  h1 { font-size: 16px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 3px; }
+  .sub { font-size: 12px; color: #aaa; font-weight: 300; margin-bottom: 36px; }
+
+  .layout { display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: start; }
+
+  .sidebar { display: flex; flex-direction: column; gap: 20px; }
+  .group-label {
+    font-size: 10px; font-weight: 500; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #bbb; margin-bottom: 8px;
+  }
+  .slots { display: flex; flex-direction: column; gap: 6px; }
+  .slot {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: #fff; border: 1px solid #e5e5e2; border-radius: 7px;
+    cursor: pointer; transition: border-color 0.15s; position: relative;
+  }
+  .slot:hover { border-color: #ccc; }
+  .slot.active-slot { border-color: #1a1a1a; box-shadow: 0 0 0 2px rgba(0,0,0,0.06); }
+  .slot.filled { border-color: #d0d0ce; }
+  .slot input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .slot-thumb {
+    width: 28px; height: 28px; border-radius: 4px;
+    background: #f0f0ee; flex-shrink: 0; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: #ccc;
+  }
+  .slot-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .slot-info { flex: 1; min-width: 0; }
+  .slot-name { font-size: 12px; font-weight: 400; }
+  .slot-dim { font-size: 10px; color: #bbb; margin-top: 1px; }
+  .slot-check { font-size: 11px; color: #bbb; flex-shrink: 0; }
+  .slot.filled .slot-check { color: #555; }
+
+  .controls {
+    background: #fff; border: 1px solid #e5e5e2; border-radius: 7px;
+    padding: 12px; display: none; flex-direction: column; gap: 10px;
+  }
+  .controls.visible { display: flex; }
+  .ctrl-label { font-size: 10px; color: #aaa; margin-bottom: 3px; }
+  .ctrl-row { display: flex; align-items: center; gap: 8px; }
+  input[type=range] {
+    flex: 1; height: 3px;
+    -webkit-appearance: none; appearance: none;
+    background: #e0e0de; border-radius: 2px; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px;
+    border-radius: 50%; background: #1a1a1a; cursor: pointer;
+  }
+  .ctrl-val { font-size: 11px; color: #888; font-variant-numeric: tabular-nums; width: 36px; text-align: right; }
+  .btn-reset {
+    font-size: 11px; color: #aaa; background: none; border: 1px solid #e5e5e2;
+    border-radius: 5px; padding: 5px 10px; cursor: pointer; width: 100%;
+  }
+  .btn-reset:hover { color: #555; border-color: #ccc; }
+
+  .preview-area { display: flex; flex-direction: column; gap: 28px; }
+  .preview-label { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: #bbb; margin-bottom: 10px; }
+
+  .funda-container {
+    display: flex; gap: 2px;
+    background: #e0e0de; border-radius: 6px; overflow: hidden;
+    border: 1px solid #ddddd8;
+  }
+  .funda-face {
+    flex: 1; aspect-ratio: 314 / 317; position: relative;
+    overflow: hidden; background: #fafaf8; cursor: grab;
+  }
+  .funda-face:active { cursor: grabbing; }
+  .funda-face canvas.img-canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+  .funda-face svg.overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2;
+  }
+  .face-badge {
+    position: absolute; top: 6px; left: 8px;
+    font-size: 9px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; color: rgba(0,0,0,0.25); pointer-events: none; z-index: 3;
+  }
+  .empty-hint {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; color: #ccc; pointer-events: none; z-index: 1;
+  }
+
+  .galletas-row { display: flex; gap: 24px; }
+  .galleta-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .galleta-container {
+    width: 150px; height: 150px; position: relative; cursor: grab;
+  }
+  .galleta-container:active { cursor: grabbing; }
+  .galleta-container canvas { position: absolute; top: 0; left: 0; }
+
+  .galleta-name { font-size: 10px; color: #bbb; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+  .leg { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #aaa; }
+  .leg-line { width: 18px; height: 0; }
+  .leg-solid { border-top: 1.5px solid #e03030; }
+  .leg-dashed { border-top: 1.5px dashed #888; }
+  .leg-bleed { border-top: 1.5px dashed #e8920a; }
+</style>
+</head>
+<body>
+
+<h1>Vinilo 12" — Preview</h1>
+<div class="sub">Sube tus imágenes · arrastra para reposicionar · slider para escalar</div>
+
+<div class="layout">
+  <div class="sidebar">
+
+    <div>
+      <div class="group-label">Funda / Carpeta</div>
+      <div class="slots">
+        <label class="slot" id="slot-funda-a" onclick="activateSlot(event,'funda-a')">
+          <input type="file" accept="image/*" onchange="loadImage(event,'funda-a')">
+          <div class="slot-thumb" id="thumb-funda-a">A</div>
+          <div class="slot-info"><div class="slot-name">Cara A</div><div class="slot-dim">31,4 × 31,7 cm</div></div>
+          <div class="slot-check" id="chk-funda-a">—</div>
+        </label>
+        <label class="slot" id="slot-funda-b" onclick="activateSlot(event,'funda-b')">
+          <input type="file" accept="image/*" onchange="loadImage(event,'funda-b')">
+          <div class="slot-thumb" id="thumb-funda-b">B</div>
+          <div class="slot-info"><div class="slot-name">Cara B</div><div class="slot-dim">31,4 × 31,7 cm</div></div>
+          <div class="slot-check" id="chk-funda-b">—</div>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="group-label">Galleta / Label</div>
+      <div class="slots">
+        <label class="slot" id="slot-label-a" onclick="activateSlot(event,'label-a')">
+          <input type="file" accept="image/*" onchange="loadImage(event,'label-a')">
+          <div class="slot-thumb" id="thumb-label-a">A</div>
+          <div class="slot-info"><div class="slot-name">Label A</div><div class="slot-dim">Ø 101 mm</div></div>
+          <div class="slot-check" id="chk-label-a">—</div>
+        </label>
+        <label class="slot" id="slot-label-b" onclick="activateSlot(event,'label-b')">
+          <input type="file" accept="image/*" onchange="loadImage(event,'label-b')">
+          <div class="slot-thumb" id="thumb-label-b">B</div>
+          <div class="slot-info"><div class="slot-name">Label B</div><div class="slot-dim">Ø 101 mm</div></div>
+          <div class="slot-check" id="chk-label-b">—</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="ctrl-label" id="ctrl-title" style="font-weight:500;color:#555">Ajustar imagen</div>
+      <div>
+        <div class="ctrl-label">Escala</div>
+        <div class="ctrl-row">
+          <input type="range" id="ctrl-scale" min="50" max="300" value="100" oninput="applyScale(this.value)">
+          <span class="ctrl-val" id="val-scale">100%</span>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-label">Posición X</div>
+        <div class="ctrl-row">
+          <input type="range" id="ctrl-x" min="-100" max="100" value="0" oninput="applyOffset('x',this.value)">
+          <span class="ctrl-val" id="val-x">0</span>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-label">Posición Y</div>
+        <div class="ctrl-row">
+          <input type="range" id="ctrl-y" min="-100" max="100" value="0" oninput="applyOffset('y',this.value)">
+          <span class="ctrl-val" id="val-y">0</span>
+        </div>
+      </div>
+      <button class="btn-reset" onclick="resetTransform()">Restablecer</button>
+    </div>
+
+  </div>
+
+  <div class="preview-area">
+
+    <div>
+      <div class="preview-label">Funda</div>
+      <div class="funda-container">
+        <div class="funda-face" id="face-funda-a" data-key="funda-a">
+          <div class="face-badge">A</div>
+          <canvas class="img-canvas" id="cvs-funda-a"></canvas>
+          <svg class="overlay" viewBox="0 0 314 317" preserveAspectRatio="none">
+            <rect x="1.5" y="1.5" width="311" height="314" fill="none" stroke="#e8920a" stroke-width="3" stroke-dasharray="6,4" opacity="0.75"/>
+            <rect x="14" y="14" width="286" height="289" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="4,3" opacity="0.45"/>
+          </svg>
+          <div class="empty-hint" id="hint-funda-a">Cara A</div>
+        </div>
+        <div class="funda-face" id="face-funda-b" data-key="funda-b">
+          <div class="face-badge">B</div>
+          <canvas class="img-canvas" id="cvs-funda-b"></canvas>
+          <svg class="overlay" viewBox="0 0 314 317" preserveAspectRatio="none">
+            <rect x="1.5" y="1.5" width="311" height="314" fill="none" stroke="#e8920a" stroke-width="3" stroke-dasharray="6,4" opacity="0.75"/>
+            <rect x="14" y="14" width="286" height="289" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="4,3" opacity="0.45"/>
+          </svg>
+          <div class="empty-hint" id="hint-funda-b">Cara B</div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="leg"><div class="leg-line leg-bleed"></div> Sangrado +0,5 cm</div>
+        <div class="leg"><div class="leg-line leg-dashed"></div> Zona segura</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="preview-label">Galletas</div>
+      <div class="galletas-row">
+        <div class="galleta-wrap">
+          <div class="galleta-container" id="face-label-a" data-key="label-a">
+            <canvas id="cvs-label-a" width="150" height="150"></canvas>
+            <canvas id="ovl-label-a" width="150" height="150" style="pointer-events:none"></canvas>
+          </div>
+          <div class="galleta-name">Cara A</div>
+        </div>
+        <div class="galleta-wrap">
+          <div class="galleta-container" id="face-label-b" data-key="label-b">
+            <canvas id="cvs-label-b" width="150" height="150"></canvas>
+            <canvas id="ovl-label-b" width="150" height="150" style="pointer-events:none"></canvas>
+          </div>
+          <div class="galleta-name">Cara B</div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="leg"><div class="leg-line leg-solid"></div> Corte Ø 101 mm</div>
+        <div class="leg"><div class="leg-line leg-dashed"></div> Safety Ø 95 mm</div>
+        <div class="leg"><div class="leg-line leg-bleed"></div> Sangrado Ø 107 mm</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const state = {
+  'funda-a': { img: null, scale: 1, ox: 0, oy: 0 },
+  'funda-b': { img: null, scale: 1, ox: 0, oy: 0 },
+  'label-a': { img: null, scale: 1, ox: 0, oy: 0 },
+  'label-b': { img: null, scale: 1, ox: 0, oy: 0 },
+};
+let activeKey = null;
+let drag = null;
+
+// ── LOAD ───────────────────────────────────────────────────────────────────
+function loadImage(e, key) {
+  e.stopPropagation();
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      state[key].img = img;
+      state[key].scale = 1; state[key].ox = 0; state[key].oy = 0;
+      render(key);
+      const thumb = document.getElementById('thumb-' + key);
+      thumb.innerHTML = '<img src="' + ev.target.result + '">';
+      document.getElementById('chk-' + key).textContent = '✓';
+      document.getElementById('slot-' + key).classList.add('filled');
+      const hint = document.getElementById('hint-' + key);
+      if (hint) hint.style.display = 'none';
+      activateSlot(null, key);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function render(key) {
+  if (key.startsWith('funda')) renderFunda(key);
+  else renderGalleta(key);
+}
+
+function renderFunda(key) {
+  const face = document.getElementById('face-' + key);
+  const cvs = document.getElementById('cvs-' + key);
+  const W = face.clientWidth || 200, H = face.clientHeight || 202;
+  if (cvs.width !== W) cvs.width = W;
+  if (cvs.height !== H) cvs.height = H;
+  cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  const s = state[key];
+  if (!s.img) return;
+  const base = Math.max(W / s.img.width, H / s.img.height) * s.scale;
+  const dw = s.img.width * base, dh = s.img.height * base;
+  const dx = (W - dw) / 2 + (s.ox / 100) * W;
+  const dy = (H - dh) / 2 + (s.oy / 100) * H;
+  ctx.drawImage(s.img, dx, dy, dw, dh);
+}
+
+function renderGalleta(key) {
+  const cvs = document.getElementById('cvs-' + key);
+  const W = 150, H = 150, cx = 75, cy = 75, R = 68, Rhole = 5;
+  cvs.width = W; cvs.height = H;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+
+  // grey bg
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2);
+  ctx.fillStyle = '#ececea'; ctx.fill();
+  ctx.restore();
+
+  const s = state[key];
+  if (s.img) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.clip();
+    const base = Math.max(R*2 / s.img.width, R*2 / s.img.height) * s.scale;
+    const dw = s.img.width * base, dh = s.img.height * base;
+    const dx = cx - dw/2 + (s.ox / 100) * R;
+    const dy = cy - dh/2 + (s.oy / 100) * R;
+    ctx.drawImage(s.img, dx, dy, dw, dh);
+    ctx.restore();
+  }
+
+  // punch hole
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath(); ctx.arc(cx, cy, Rhole, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  drawGalletaOverlay(key);
+}
+
+function drawGalletaOverlay(key) {
+  const cvs = document.getElementById('ovl-' + key);
+  const W = 150, cx = 75, cy = 75, R = 68, Rsafe = 62, Rbleed = 74, Rhole = 5;
+  cvs.width = W; cvs.height = W;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, W, W);
+
+  // bleed (orange dashed)
+  ctx.beginPath(); ctx.arc(cx,cy,Rbleed,0,Math.PI*2);
+  ctx.strokeStyle='rgba(232,146,10,0.8)'; ctx.lineWidth=1.5;
+  ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+
+  // cut (red solid)
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
+  ctx.strokeStyle='rgba(200,40,40,0.75)'; ctx.lineWidth=1.5; ctx.stroke();
+
+  // safe (grey dashed)
+  ctx.beginPath(); ctx.arc(cx,cy,Rsafe,0,Math.PI*2);
+  ctx.strokeStyle='rgba(120,120,120,0.5)'; ctx.lineWidth=1;
+  ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+
+  // hole ring
+  ctx.beginPath(); ctx.arc(cx,cy,Rhole,0,Math.PI*2);
+  ctx.strokeStyle='rgba(200,40,40,0.45)'; ctx.lineWidth=1; ctx.stroke();
+}
+
+// init overlays
+drawGalletaOverlay('label-a');
+drawGalletaOverlay('label-b');
+
+// ── DRAG ───────────────────────────────────────────────────────────────────
+['funda-a','funda-b','label-a','label-b'].forEach(key => {
+  const el = document.getElementById('face-' + key);
+
+  el.addEventListener('mousedown', e => {
+    if (!state[key].img) return;
+    activateSlot(null, key);
+    drag = { key, sx: e.clientX, sy: e.clientY, ox0: state[key].ox, oy0: state[key].oy };
+    e.preventDefault();
+  });
+  el.addEventListener('touchstart', e => {
+    if (!state[key].img) return;
+    activateSlot(null, key);
+    const t = e.touches[0];
+    drag = { key, sx: t.clientX, sy: t.clientY, ox0: state[key].ox, oy0: state[key].oy };
+  }, { passive: true });
+});
+
+document.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const dx = (e.clientX - drag.sx) / 4;
+  const dy = (e.clientY - drag.sy) / 4;
+  state[drag.key].ox = clamp(drag.ox0 + dx, -100, 100);
+  state[drag.key].oy = clamp(drag.oy0 + dy, -100, 100);
+  render(drag.key); syncControls(drag.key);
+});
+document.addEventListener('touchmove', e => {
+  if (!drag) return;
+  const t = e.touches[0];
+  const dx = (t.clientX - drag.sx) / 4;
+  const dy = (t.clientY - drag.sy) / 4;
+  state[drag.key].ox = clamp(drag.ox0 + dx, -100, 100);
+  state[drag.key].oy = clamp(drag.oy0 + dy, -100, 100);
+  render(drag.key); syncControls(drag.key);
+}, { passive: true });
+document.addEventListener('mouseup', () => drag = null);
+document.addEventListener('touchend', () => drag = null);
+
+// ── RESIZE ─────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  ['funda-a','funda-b'].forEach(k => renderFunda(k));
+});
+setTimeout(() => { ['funda-a','funda-b'].forEach(k => renderFunda(k)); }, 80);
+
+// ── CONTROLS ───────────────────────────────────────────────────────────────
+function activateSlot(e, key) {
+  if (e) e.stopPropagation();
+  activeKey = key;
+  document.querySelectorAll('.slot').forEach(s => s.classList.remove('active-slot'));
+  document.getElementById('slot-' + key).classList.add('active-slot');
+  document.getElementById('controls').classList.add('visible');
+  const label = { 'funda-a':'Cara A','funda-b':'Cara B','label-a':'Label A','label-b':'Label B' };
+  document.getElementById('ctrl-title').textContent = label[key];
+  syncControls(key);
+}
+function syncControls(key) {
+  const s = state[key];
+  document.getElementById('ctrl-scale').value = Math.round(s.scale * 100);
+  document.getElementById('val-scale').textContent = Math.round(s.scale * 100) + '%';
+  document.getElementById('ctrl-x').value = Math.round(s.ox);
+  document.getElementById('val-x').textContent = Math.round(s.ox);
+  document.getElementById('ctrl-y').value = Math.round(s.oy);
+  document.getElementById('val-y').textContent = Math.round(s.oy);
+}
+function applyScale(v) {
+  if (!activeKey) return;
+  state[activeKey].scale = v / 100;
+  document.getElementById('val-scale').textContent = v + '%';
+  render(activeKey);
+}
+function applyOffset(axis, v) {
+  if (!activeKey) return;
+  state[activeKey]['o' + axis] = parseFloat(v);
+  document.getElementById('val-' + axis).textContent = Math.round(v);
+  render(activeKey);
+}
+function resetTransform() {
+  if (!activeKey) return;
+  state[activeKey].scale = 1; state[activeKey].ox = 0; state[activeKey].oy = 0;
+  render(activeKey); syncControls(activeKey);
+}
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+</script>
+</body>
+</html>
